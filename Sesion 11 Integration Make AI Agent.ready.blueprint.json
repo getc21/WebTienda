@@ -1,0 +1,793 @@
+{
+  "name": "Sesion 11 Integration Make AI Agent",
+  "flow": [
+    {
+      "id": 11,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": 3156102
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Entrada frontend"
+        },
+        "restore": {
+          "parameters": {
+            "hook": {
+              "label": "My gateway-webhook webhook"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "hook",
+            "label": "Webhook",
+            "type": "hook:gateway-webhook",
+            "required": true
+          },
+          {
+            "name": "maxResults",
+            "label": "Maximum number of results",
+            "type": "number",
+            "required": false,
+            "advanced": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "filter": null,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 12,
+              "module": "ai-local-agent:RunLocalAIAgent",
+              "version": 0,
+              "parameters": {
+                "makeConnectionId": 12695914
+              },
+              "filter": {
+                "name": "Informe al agente",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{11.action}}",
+                      "o": "text:equal:ci",
+                      "b": "informe"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "files": [],
+                "message": "{{11.message}}",
+                "threadId": "",
+                "outputType": "text",
+                "tokenLimit": 50,
+                "modelConfig": {
+                  "timeout": "",
+                  "recursionLimit": 100,
+                  "aiCompactionEnabled": true,
+                  "iterationsFromHistoryCount": 50
+                },
+                "defaultModel": "medium",
+                "systemPrompt": "Eres un asistente de gestión para una tienda de telas. Para generar informes, utiliza las herramientas de solo lectura disponibles (Diseños, Inventario_color, Movimientos, Totales, Resumen_S9 y Resumen_S10) y cruza los datos antes de concluir.\n\nReglas estrictas:\n- Responde siempre en español.\n- No inventes cifras, fechas, códigos, diseños ni conclusiones que no estén respaldadas por las hojas consultadas.\n- Distingue explícitamente en cada punto entre: (1) Datos observados en las hojas, (2) Cálculos derivados y (3) Interpretaciones o recomendaciones.\n- Ten en cuenta que en Movimientos el tipo de movimiento confirmado es \"Venta\" y cada herramienta de lectura tiene un límite de 100 filas por hoja.\n\nEstructura obligatoria del informe usando exactamente estos 10 encabezados Markdown:\n\n## 1. Resumen ejecutivo\n## 2. Indicadores principales\n## 3. Ventas y metraje vendido\n## 4. Inventario y colores\n## 5. Diseños\n## 6. Movimientos y rotación\n## 7. Comparación S9/S10\n## 8. Alertas\n## 9. Recomendaciones\n## 10. Limitaciones\n\nSi alguna sección no tiene datos suficientes en las hojas, indícalo explícitamente en lugar de estimar cifras.",
+                "promptCaching": "none",
+                "fallbackEnabled": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 314,
+                  "y": 333,
+                  "name": "Agente tienda"
+                },
+                "restore": {
+                  "parameters": {
+                    "makeConnectionId": {
+                      "label": "Make's AI Provider (default)"
+                    }
+                  },
+                  "expect": {
+                    "defaultModel": {
+                      "mode": "chose",
+                      "label": "Medium"
+                    },
+                    "promptCaching": {
+                      "mode": "chose",
+                      "label": "Automatic (always on)"
+                    },
+                    "outputType": {
+                      "mode": "chose",
+                      "label": "Text"
+                    }
+                  }
+                }
+              },
+              "tools": [
+                {
+                  "name": "Analizar diseños",
+                  "description": "Consulta la hoja Diseños para analizar referencias, modelos, categorías y desempeño comercial. Úsala para saber qué diseños existen, cuáles venden mejor o tienen baja rotación. Solo lectura.",
+                  "flow": [
+                    {
+                      "id": 14,
+                      "module": "google-sheets:filterRows",
+                      "version": 2,
+                      "parameters": {
+                        "__IMTCONN__": 12695963
+                      },
+                      "mapper": {
+                        "from": "drive",
+                        "spreadsheetId": "1-eipPiT6vx1kl1Gfqdmrz_Hv4wUypRgdQFa4A2H2mkk",
+                        "sheetId": "Diseños",
+                        "includesHeaders": true,
+                        "tableFirstRow": "A1:Z1",
+                        "limit": 100
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 600,
+                          "y": 250,
+                          "name": "Analizar diseños"
+                        },
+                        "restore": {
+                          "parameters": {
+                            "__IMTCONN__": {
+                              "label": "Conexion 1 "
+                            }
+                          },
+                          "expect": {
+                            "from": {
+                              "mode": "chose",
+                              "label": "Select from My Drive"
+                            },
+                            "spreadsheetId": {
+                              "mode": "chose",
+                              "label": "Inventario de telas"
+                            },
+                            "sheetId": {
+                              "mode": "chose",
+                              "label": "Diseños"
+                            },
+                            "includesHeaders": {
+                              "mode": "chose",
+                              "label": "Yes"
+                            },
+                            "tableFirstRow": {
+                              "mode": "chose",
+                              "label": "A-Z"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Analizar inventario por color",
+                  "description": "Consulta la hoja Inventario_color para revisar existencias por diseño y color, detectar poco stock y analizar prioridades de reposición. Solo lectura.",
+                  "flow": [
+                    {
+                      "id": 15,
+                      "module": "google-sheets:filterRows",
+                      "version": 2,
+                      "parameters": {
+                        "__IMTCONN__": 12695963
+                      },
+                      "mapper": {
+                        "from": "drive",
+                        "spreadsheetId": "1-eipPiT6vx1kl1Gfqdmrz_Hv4wUypRgdQFa4A2H2mkk",
+                        "sheetId": "Inventario_color",
+                        "includesHeaders": true,
+                        "tableFirstRow": "A1:Z1",
+                        "limit": 100
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 600,
+                          "y": 450,
+                          "name": "Analizar inventario"
+                        },
+                        "restore": {
+                          "parameters": {
+                            "__IMTCONN__": {
+                              "label": "Conexion 1 "
+                            }
+                          },
+                          "expect": {
+                            "from": {
+                              "mode": "chose",
+                              "label": "Select from My Drive"
+                            },
+                            "spreadsheetId": {
+                              "mode": "chose",
+                              "label": "Inventario de telas"
+                            },
+                            "sheetId": {
+                              "mode": "chose",
+                              "label": "Inventario_color"
+                            },
+                            "includesHeaders": {
+                              "mode": "chose",
+                              "label": "Yes"
+                            },
+                            "tableFirstRow": {
+                              "mode": "chose",
+                              "label": "A-Z"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Analizar movimientos",
+                  "description": "Consulta la hoja Movimientos para analizar ventas, fechas, metraje vendido y rotación. Solo lectura.",
+                  "flow": [
+                    {
+                      "id": 16,
+                      "module": "google-sheets:filterRows",
+                      "version": 2,
+                      "parameters": {
+                        "__IMTCONN__": 12695963
+                      },
+                      "mapper": {
+                        "from": "drive",
+                        "spreadsheetId": "1-eipPiT6vx1kl1Gfqdmrz_Hv4wUypRgdQFa4A2H2mkk",
+                        "sheetId": "Movimientos",
+                        "includesHeaders": true,
+                        "tableFirstRow": "A1:Z1",
+                        "limit": 100
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 600,
+                          "y": 650,
+                          "name": "Analizar movimientos"
+                        },
+                        "restore": {
+                          "parameters": {
+                            "__IMTCONN__": {
+                              "label": "Conexion 1 "
+                            }
+                          },
+                          "expect": {
+                            "from": {
+                              "mode": "chose",
+                              "label": "Select from My Drive"
+                            },
+                            "spreadsheetId": {
+                              "mode": "chose",
+                              "label": "Inventario de telas"
+                            },
+                            "sheetId": {
+                              "mode": "chose",
+                              "label": "Movimientos"
+                            },
+                            "includesHeaders": {
+                              "mode": "chose",
+                              "label": "Yes"
+                            },
+                            "tableFirstRow": {
+                              "mode": "chose",
+                              "label": "A-Z"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Analizar totales",
+                  "description": "Consulta la hoja Totales para obtener indicadores consolidados de metraje vendido y metraje actual por color. Solo lectura.",
+                  "flow": [
+                    {
+                      "id": 17,
+                      "module": "google-sheets:filterRows",
+                      "version": 2,
+                      "parameters": {
+                        "__IMTCONN__": 12695963
+                      },
+                      "mapper": {
+                        "from": "drive",
+                        "spreadsheetId": "1-eipPiT6vx1kl1Gfqdmrz_Hv4wUypRgdQFa4A2H2mkk",
+                        "sheetId": "Totales",
+                        "includesHeaders": true,
+                        "tableFirstRow": "A1:Z1",
+                        "limit": 100
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 600,
+                          "y": 850,
+                          "name": "Analizar totales"
+                        },
+                        "restore": {
+                          "parameters": {
+                            "__IMTCONN__": {
+                              "label": "Conexion 1 "
+                            }
+                          },
+                          "expect": {
+                            "from": {
+                              "mode": "chose",
+                              "label": "Select from My Drive"
+                            },
+                            "spreadsheetId": {
+                              "mode": "chose",
+                              "label": "Inventario de telas"
+                            },
+                            "sheetId": {
+                              "mode": "chose",
+                              "label": "Totales"
+                            },
+                            "includesHeaders": {
+                              "mode": "chose",
+                              "label": "Yes"
+                            },
+                            "tableFirstRow": {
+                              "mode": "chose",
+                              "label": "A-Z"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Analizar semana S9",
+                  "description": "Consulta la hoja Resumen_S9 para analizar alertas, inventario y desempeño de la semana S9. Solo lectura.",
+                  "flow": [
+                    {
+                      "id": 18,
+                      "module": "google-sheets:filterRows",
+                      "version": 2,
+                      "parameters": {
+                        "__IMTCONN__": 12695963
+                      },
+                      "mapper": {
+                        "from": "drive",
+                        "spreadsheetId": "1-eipPiT6vx1kl1Gfqdmrz_Hv4wUypRgdQFa4A2H2mkk",
+                        "sheetId": "Resumen_S9",
+                        "includesHeaders": true,
+                        "tableFirstRow": "A1:Z1",
+                        "limit": 100
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 600,
+                          "y": 1050,
+                          "name": "Analizar semana S9"
+                        },
+                        "restore": {
+                          "parameters": {
+                            "__IMTCONN__": {
+                              "label": "Conexion 1 "
+                            }
+                          },
+                          "expect": {
+                            "from": {
+                              "mode": "chose",
+                              "label": "Select from My Drive"
+                            },
+                            "spreadsheetId": {
+                              "mode": "chose",
+                              "label": "Inventario de telas"
+                            },
+                            "sheetId": {
+                              "mode": "chose",
+                              "label": "Resumen_S9"
+                            },
+                            "includesHeaders": {
+                              "mode": "chose",
+                              "label": "Yes"
+                            },
+                            "tableFirstRow": {
+                              "mode": "chose",
+                              "label": "A-Z"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Analizar semana S10",
+                  "description": "Consulta la hoja Resumen_S10 para analizar alertas, inventario, recomendaciones y desempeño de la semana S10. Solo lectura.",
+                  "flow": [
+                    {
+                      "id": 19,
+                      "module": "google-sheets:filterRows",
+                      "version": 2,
+                      "parameters": {
+                        "__IMTCONN__": 12695963
+                      },
+                      "mapper": {
+                        "from": "drive",
+                        "spreadsheetId": "1-eipPiT6vx1kl1Gfqdmrz_Hv4wUypRgdQFa4A2H2mkk",
+                        "sheetId": "Resumen_S10",
+                        "includesHeaders": true,
+                        "tableFirstRow": "A1:Z1",
+                        "limit": 100
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 600,
+                          "y": 1250,
+                          "name": "Analizar semana S10"
+                        },
+                        "restore": {
+                          "parameters": {
+                            "__IMTCONN__": {
+                              "label": "Conexion 1 "
+                            }
+                          },
+                          "expect": {
+                            "from": {
+                              "mode": "chose",
+                              "label": "Select from My Drive"
+                            },
+                            "spreadsheetId": {
+                              "mode": "chose",
+                              "label": "Inventario de telas"
+                            },
+                            "sheetId": {
+                              "mode": "chose",
+                              "label": "Resumen_S10"
+                            },
+                            "includesHeaders": {
+                              "mode": "chose",
+                              "label": "Yes"
+                            },
+                            "tableFirstRow": {
+                              "mode": "chose",
+                              "label": "A-Z"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 13,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "status": 200,
+                "body": "{\"response\":\"{{12.response}}\"}",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Access-Control-Allow-Origin",
+                    "value": "*"
+                  },
+                  {
+                    "key": "Access-Control-Allow-Methods",
+                    "value": "POST, OPTIONS"
+                  },
+                  {
+                    "key": "Access-Control-Allow-Headers",
+                    "value": "Content-Type"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 52,
+                  "y": 428,
+                  "name": "Respuesta frontend"
+                },
+                "restore": {}
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 23,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": 12695963
+              },
+              "filter": {
+                "name": "Registrar inventario",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{11.action}}",
+                      "o": "text:equal:ci",
+                      "b": "registrar"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "mode": "select",
+                "from": "drive",
+                "spreadsheetId": "1-eipPiT6vx1kl1Gfqdmrz_Hv4wUypRgdQFa4A2H2mkk",
+                "sheetId": "Inventario_color",
+                "includesHeaders": true,
+                "useColumnHeaders": true,
+                "insertUnformatted": false,
+                "valueInputOption": "USER_ENTERED",
+                "insertDataOption": "INSERT_ROWS",
+                "values": {
+                  "ID_Surtido": "{{11.values.ID_Surtido}}",
+                  "Codigo_Diseno": "{{11.values.Codigo_Diseno}}",
+                  "Codigo_Color": "{{11.values.Codigo_Color}}",
+                  "Nombre_Color": "{{11.values.Nombre_Color}}",
+                  "Metros_Iniciales": "{{11.values.Metros_Iniciales}}",
+                  "Metros_Actuales": "{{11.values.Metros_Actuales}}",
+                  "Metros_Vendidos": "{{11.values.Metros_Vendidos}}"
+                }
+              },
+              "metadata": {
+                "designer": {
+                  "x": 619,
+                  "y": -438,
+                  "name": "Registrar inventario"
+                },
+                "restore": {
+                  "parameters": {
+                    "__IMTCONN__": {
+                      "label": "Conexion 1 "
+                    }
+                  },
+                  "expect": {
+                    "mode": {
+                      "mode": "chose",
+                      "label": "Search by path"
+                    },
+                    "from": {
+                      "mode": "chose",
+                      "label": "My Drive"
+                    },
+                    "spreadsheetId": {
+                      "mode": "chose",
+                      "path": [
+                        "Inventario de telas"
+                      ]
+                    },
+                    "sheetId": {
+                      "mode": "chose",
+                      "label": "Inventario_color"
+                    },
+                    "includesHeaders": {
+                      "mode": "chose",
+                      "label": "Yes"
+                    },
+                    "useColumnHeaders": {
+                      "mode": "chose",
+                      "label": "Yes"
+                    },
+                    "valueInputOption": {
+                      "mode": "chose",
+                      "label": "User entered"
+                    },
+                    "insertDataOption": {
+                      "mode": "chose",
+                      "label": "Insert rows"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 24,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "status": 200,
+                "body": "{\"ok\":true,\"action\":\"registrar\",\"sheet\":\"{{23.sheetName}}\",\"rowNumber\":\"{{23.rowNumber}}\"}",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Access-Control-Allow-Origin",
+                    "value": "*"
+                  },
+                  {
+                    "key": "Access-Control-Allow-Methods",
+                    "value": "POST, OPTIONS"
+                  },
+                  {
+                    "key": "Access-Control-Allow-Headers",
+                    "value": "Content-Type"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 976,
+                  "y": -441
+                },
+                "restore": {}
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 25,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": 12695963
+              },
+              "filter": {
+                "name": "Registrar movimiento",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{11.action}}",
+                      "o": "text:equal:ci",
+                      "b": "registrar_movimiento"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "mode": "select",
+                "from": "drive",
+                "spreadsheetId": "1-eipPiT6vx1kl1Gfqdmrz_Hv4wUypRgdQFa4A2H2mkk",
+                "sheetId": "Movimientos",
+                "includesHeaders": true,
+                "useColumnHeaders": true,
+                "insertUnformatted": false,
+                "valueInputOption": "USER_ENTERED",
+                "insertDataOption": "INSERT_ROWS",
+                "values": {
+                  "ID_Movimiento": "{{11.values.ID_Movimiento}}",
+                  "Fecha": "{{11.values.Fecha}}",
+                  "ID_Surtido": "{{11.values.ID_Surtido}}",
+                  "Codigo_Diseno": "{{11.values.Codigo_Diseno}}",
+                  "Codigo_Color": "{{11.values.Codigo_Color}}",
+                  "Tipo_Movimiento": "{{11.values.Tipo_Movimiento}}",
+                  "Metraje_Vendido": "{{11.values.Metraje_Vendido}}",
+                  "Motivo_Cliente": "{{11.values.Motivo_Cliente}}"
+                }
+              },
+              "metadata": {
+                "designer": {
+                  "x": 638,
+                  "y": -95,
+                  "name": "Registrar movimiento"
+                },
+                "restore": {
+                  "parameters": {
+                    "__IMTCONN__": {
+                      "label": "Conexion 1 "
+                    }
+                  },
+                  "expect": {
+                    "mode": {
+                      "mode": "chose",
+                      "label": "Search by path"
+                    },
+                    "from": {
+                      "mode": "chose",
+                      "label": "My Drive"
+                    },
+                    "spreadsheetId": {
+                      "mode": "chose",
+                      "path": [
+                        "Inventario de telas"
+                      ]
+                    },
+                    "sheetId": {
+                      "mode": "chose",
+                      "label": "Movimientos"
+                    },
+                    "includesHeaders": {
+                      "mode": "chose",
+                      "label": "Yes"
+                    },
+                    "useColumnHeaders": {
+                      "mode": "chose",
+                      "label": "Yes"
+                    },
+                    "valueInputOption": {
+                      "mode": "chose",
+                      "label": "User entered"
+                    },
+                    "insertDataOption": {
+                      "mode": "chose",
+                      "label": "Insert rows"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 26,
+              "module": "gateway:WebhookRespond",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "status": 200,
+                "body": "{\"ok\":true,\"action\":\"registrar_movimiento\",\"sheet\":\"{{25.sheetName}}\",\"rowNumber\":\"{{25.rowNumber}}\"}",
+                "headers": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Access-Control-Allow-Origin",
+                    "value": "*"
+                  },
+                  {
+                    "key": "Access-Control-Allow-Methods",
+                    "value": "POST, OPTIONS"
+                  },
+                  {
+                    "key": "Access-Control-Allow-Headers",
+                    "value": "Content-Type"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 990,
+                  "y": -90
+                },
+                "restore": {}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "us2.make.com",
+    "notes": []
+  }
+}
