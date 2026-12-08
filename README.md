@@ -32,6 +32,42 @@ Aplicación web para consultar el informe general del Agente IA y registrar inve
    npm run typecheck
    ```
 
+## Proxy de Make en Cloudflare Workers
+
+Firebase Hosting publica solo los archivos estáticos. Para que las rutas `/api` funcionen en producción sin exponer `MAKE_WEBHOOK_URL` al navegador, el proxy también puede ejecutarse como Cloudflare Worker. El plan gratuito tiene límites de uso; revisa las condiciones vigentes de Cloudflare antes de desplegar.
+
+1. Inicia sesión en Cloudflare:
+   ```bash
+   npx --yes wrangler@4.70.0 login
+   ```
+2. Guarda el webhook como secreto (Wrangler lo solicitará de forma interactiva; no lo agregues al código ni al frontend):
+   ```bash
+   npx --yes wrangler@4.70.0 secret put MAKE_WEBHOOK_URL --config wrangler.jsonc
+   ```
+3. Despliega el Worker:
+   ```bash
+   npx --yes wrangler@4.70.0 deploy --config wrangler.jsonc
+   ```
+   Copia la URL `workers.dev` que imprime Wrangler.
+4. Construye el frontend usando la URL del Worker y publica Hosting:
+   ```powershell
+   $env:VITE_API_BASE_URL = 'https://<nombre-worker>.<cuenta>.workers.dev'
+   npm run build
+   npx --yes firebase-tools@latest deploy --only hosting --project proyectofinal-10f07
+   ```
+
+La lista de orígenes permitidos está en `wrangler.jsonc`; actualízala si Hosting usa otro dominio. El limitador del Worker es aproximado y por IP. Si se supera el límite gratuito de Cloudflare, las solicitudes pueden dejar de procesarse hasta que se restablezca el uso o se cambie de plan.
+
+Para probar el Worker localmente, copia `.dev.vars.example` a `.dev.vars`, define allí `MAKE_WEBHOOK_URL` sin compartir el archivo y ejecuta:
+```powershell
+npx --yes wrangler@4.70.0 dev --config wrangler.jsonc
+```
+El Worker local escucha en `http://localhost:8787`. Para dirigir la app Vite a ese Worker, inicia el frontend en otra terminal:
+```powershell
+$env:VITE_API_BASE_URL = 'http://localhost:8787'
+npm run dev:client
+```
+
 ## Pendientes que requieren configuración en Make o confirmación del negocio
 
 1. **URL real del webhook (`MAKE_WEBHOOK_URL`)**: no viene en el Blueprint exportado y debe copiarse desde Make en `.env`.

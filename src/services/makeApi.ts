@@ -8,6 +8,12 @@ import {
   type RegistroResponse,
 } from '../../shared/contracts.js';
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+
+function apiUrl(path: string): string {
+  return `${API_BASE_URL}${path}`;
+}
+
 export class ApiClientError extends Error {
   readonly status: number;
   readonly code: ApiErrorPayload['code'];
@@ -83,18 +89,18 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const makeApi = {
   getHealth(): Promise<HealthStatus> {
-    return requestJson<HealthStatus>('/api/health', { method: 'GET' });
+    return requestJson<HealthStatus>(apiUrl('/api/health'), { method: 'GET' });
   },
 
   generarInforme(message: string = DEFAULT_INFORME_MESSAGE): Promise<InformeResponse> {
-    return requestJson<InformeResponse>('/api/make/informe', {
+    return requestJson<InformeResponse>(apiUrl('/api/make/informe'), {
       method: 'POST',
       body: JSON.stringify({ message }),
     });
   },
 
   async registrarInventario(values: InventarioValues): Promise<RegistroResponse> {
-    const result = await requestJson<RegistroResponse>('/api/make/inventario', {
+    const result = await requestJson<RegistroResponse>(apiUrl('/api/make/inventario'), {
       method: 'POST',
       body: JSON.stringify({ values }),
     });
@@ -109,7 +115,7 @@ export const makeApi = {
   },
 
   async registrarMovimiento(values: MovimientoValues): Promise<RegistroResponse> {
-    const result = await requestJson<RegistroResponse>('/api/make/movimientos', {
+    const result = await requestJson<RegistroResponse>(apiUrl('/api/make/movimientos'), {
       method: 'POST',
       body: JSON.stringify({ values }),
     });

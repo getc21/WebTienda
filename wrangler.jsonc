@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schemaอ.cloudflare.com/wrangler/config-schema.json",
+  "name": "webtienda-make-proxy",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-07",
+  "workers_dev": true,
+  "vars": {
+    "MAKE_VALUES_SHAPE": "nested",
+    "MAKE_REQUEST_TIMEOUT_MS": "60000",
+    "ALLOWED_ORIGINS": "https://proyectofinal-10f07.web.app,https://proyectofinal-10f07.firebaseapp.com,http://localhost:5173,http://127.0.0.1:5173"
+  },
+  "ratelimits": [
+    {
+      "name": "API_LIMITER",
+      "namespace_id": "6390044",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ]
+}
