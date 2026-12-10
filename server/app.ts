@@ -21,6 +21,7 @@ export interface CreateAppOptions {
   config?: ServerConfig;
   makeClient?: MakeClient;
   distDir?: string;
+  serveFrontend?: boolean;
 }
 
 function sendApiError(res: Response, status: number, payload: ApiErrorPayload): void {
@@ -181,7 +182,7 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
     });
   });
 
-  if (config.nodeEnv === 'production') {
+  if (config.nodeEnv === 'production' && options.serveFrontend !== false) {
     const distDir = options.distDir ?? path.resolve(process.cwd(), 'dist');
     if (fs.existsSync(distDir)) {
       app.use(express.static(distDir));

@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
+import vercelHandler from '../api/[...path].js';
 import { createApp } from './app.js';
 import type { ServerConfig } from './config.js';
 import { createMakeClient } from './makeClient.js';
@@ -16,6 +17,13 @@ const BASE_CONFIG: ServerConfig = {
 };
 
 describe('Backend proxy e integración Make', () => {
+  it('expone la ruta de salud mediante el handler serverless de Vercel', async () => {
+    const res = await request(vercelHandler).get('/api/health');
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ok');
+  });
+
   it('reporta en /api/health si MAKE_WEBHOOK_URL está configurada sin exponer la URL', async () => {
     const appPending = createApp({
       config: { ...BASE_CONFIG, makeWebhookUrl: '' },

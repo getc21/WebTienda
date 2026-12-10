@@ -32,6 +32,23 @@ Aplicación web para consultar el informe general del Agente IA y registrar inve
    npm run typecheck
    ```
 
+## Desplegar en Vercel para pruebas
+
+El proyecto está configurado para que Vercel publique el build estático de Vite (`dist/`) y ejecute las rutas `/api/*` con una función Node.js que usa el proxy Express existente.
+
+1. Sube el repositorio a GitHub y en Vercel selecciona **Add New Project** para importarlo. Conserva los valores de build configurados en `vercel.json`: `npm run build` y directorio de salida `dist`.
+2. En **Settings → Environment Variables**, agrega `MAKE_WEBHOOK_URL` con la URL del webhook de Make. Marca los entornos que vayas a probar (Preview y/o Production) y guarda el valor como secreto; no lo agregues al repositorio ni uses el prefijo `VITE_`.
+3. Opcionalmente configura `MAKE_VALUES_SHAPE` (`nested` por defecto), `MAKE_REQUEST_TIMEOUT_MS` (`60000` por defecto), `RATE_LIMIT_WINDOW_MS` y `RATE_LIMIT_MAX_REQUESTS`. No configures `VITE_API_BASE_URL` para este despliegue: el frontend llama a `/api` en el mismo dominio.
+4. Vuelve a desplegar después de añadir o cambiar variables. Para una URL de pruebas/Preview usa un despliegue Preview; para publicar el entorno Production, usa el despliegue de producción.
+
+También puedes probar localmente el enrutamiento de Vercel con:
+```powershell
+npx vercel@latest dev
+```
+La CLI puede pedir vincular el proyecto. Configura la variable `MAKE_WEBHOOK_URL` para el entorno local de Vercel antes de probar solicitudes que llamen a Make.
+
+> **Importante:** las pruebas de informes consultan Make y los formularios pueden escribir filas en Google Sheets. La URL del webhook que estaba en el ejemplo `.env.example` se retiró; si ese webhook ya estuvo en un commit o repositorio compartido, rótalo en Make y actualiza el `.env` local y la variable de Vercel con la nueva URL antes de desplegar.
+
 ## Proxy de Make en Cloudflare Workers
 
 Firebase Hosting publica solo los archivos estáticos. Para que las rutas `/api` funcionen en producción sin exponer `MAKE_WEBHOOK_URL` al navegador, el proxy también puede ejecutarse como Cloudflare Worker. El plan gratuito tiene límites de uso; revisa las condiciones vigentes de Cloudflare antes de desplegar.
